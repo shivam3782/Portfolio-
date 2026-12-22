@@ -10,7 +10,7 @@ export default function Skills() {
       </SectionHeading>
       <div className="skills-grid">
         {Object.entries(profile.skills)
-          .filter(([group, items]) => items.length && group !== "Tools")
+          .filter(([, items]) => items.length)
           .map(([group, items], index) => (
             <article className="skill-group" key={group}>
               <div className="skill-group-heading">

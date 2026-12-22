@@ -72,6 +72,7 @@ test("the scene badge stays fully visible when the desktop artwork changes on ho
   ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   expect(Math.min(...(await badgeInsets()))).toBeGreaterThanOrEqual(0);
+  await expect(artwork).toBeInViewport({ ratio: 0.99 });
   await expect(page.locator(".retro-scene:visible")).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(artwork).toHaveJSProperty("naturalWidth", 1000);
@@ -315,6 +316,11 @@ test("static routes contain distinct metadata and content without JavaScript", a
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   try {
+    await page.goto("/");
+    await expect(page.locator("#hero-title")).toBeVisible();
+    await expect(page.locator(".route-loading")).toHaveCount(0);
+    await expect(page.locator(".project-card")).toHaveCount(projects.length);
+    await expect(page.locator(".project-card").first()).toBeVisible();
     for (const project of projects) {
       await page.goto("http://localhost:5173/projects/" + slug(project));
       await expect(page).toHaveTitle(project.name + " | Shivam Sharma");
