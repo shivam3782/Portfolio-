@@ -315,6 +315,11 @@ test("static routes contain distinct metadata and content without JavaScript", a
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   try {
+    await page.goto("/");
+    await expect(page.locator("#hero-title")).toBeVisible();
+    await expect(page.locator(".route-loading")).toHaveCount(0);
+    await expect(page.locator(".project-card")).toHaveCount(projects.length);
+    await expect(page.locator(".project-card").first()).toBeVisible();
     for (const project of projects) {
       await page.goto("http://localhost:5173/projects/" + slug(project));
       await expect(page).toHaveTitle(project.name + " | Shivam Sharma");

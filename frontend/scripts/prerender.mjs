@@ -1,7 +1,7 @@
 import { createServer, loadEnv } from "vite";
 import { createElement } from "react";
-import { renderToPipeableStream } from "react-dom/server";
-import { PassThrough } from "node:stream";
+import { prerenderToNodeStream } from "react-dom/static";
+import { text } from "node:stream/consumers";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 const env = loadEnv("production", process.cwd(), ["VITE_", "SNAPSHOT_"]);
@@ -54,27 +54,14 @@ try {
     ...projects.map((p) => "/projects/" + slugFor(p)),
     "/404",
   ]) {
-    const markup = await new Promise((resolve, reject) => {
-      const stream = new PassThrough();
-      let result = "";
-      stream.on("data", (chunk) => {
-        result += chunk;
-      });
-      stream.on("end", () => resolve(result));
-      stream.on("error", reject);
-      const rendered = renderToPipeableStream(
-        createElement(App, {
-          url: route,
-          initialContent: { profile, projects },
-        }),
-        {
-          onAllReady() {
-            rendered.pipe(stream);
-          },
-          onError: reject,
-        },
-      );
-    });
+    // A streamed Suspense boundary can leave content hidden until JS runs.
+    const { prelude } = await prerenderToNodeStream(
+      createElement(App, { url: route, initialContent: { profile, projects } }),
+      { progressiveChunkSize: Infinity },
+    );
+    const markup = await text(prelude);
+    if (markup.includes("<!--$?-->") || markup.includes("<!--$!-->"))
+      throw new Error(`Incomplete static content for ${route}`);
     const project = projects.find((p) => route === "/projects/" + slugFor(p));
     const title = project
       ? project.name + " | " + profile.name
