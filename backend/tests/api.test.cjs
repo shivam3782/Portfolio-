@@ -39,7 +39,30 @@ test("profile defaults are read-only until an authenticated save", async () => {
     ).status,
     200,
   );
-  assert.equal((await request(app).get("/api/profile")).body.name, "QA owner");
+  assert.deepEqual((await request(app).get("/api/profile")).body, {
+    ...defaults,
+    name: "QA owner",
+  });
+});
+test("About cards support optional file and icon strings without storing arbitrary fields", async () => {
+  const card = { title: "Developer", text: "Builds apps" };
+  const updated = await admin(request(app).put("/api/profile")).send({
+    ...defaults,
+    aboutCards: [
+      { ...card, extra: true },
+      { ...card, icon: "code" },
+    ],
+  });
+  assert.equal(updated.status, 200);
+  assert.deepEqual(updated.body.aboutCards, [card, { ...card, icon: "code" }]);
+  for (const invalid of [{ icon: 42 }, { file: "a".repeat(5001) }]) {
+    const response = await admin(request(app).put("/api/profile")).send({
+      ...defaults,
+      aboutCards: [{ ...card, ...invalid }],
+    });
+    assert.equal(response.status, 400);
+    assert.ok(response.body.errors.aboutCards);
+  }
 });
 test("profile validates nested fields and rejects unsafe asset URLs", async () => {
   const response = await admin(request(app).put("/api/profile")).send({
