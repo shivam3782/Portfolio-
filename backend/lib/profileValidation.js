@@ -63,21 +63,34 @@ function validateProfile(body) {
     aboutCards: ["title", "text"],
   };
   for (const [field, keys] of Object.entries(shapes)) {
+    const optional = field === "aboutCards" ? ["file", "icon"] : [];
+    const fieldsFor = (item) => [
+      ...keys,
+      ...optional.filter((key) => Object.hasOwn(item, key)),
+    ];
     if (
       !Array.isArray(body[field]) ||
       body[field].length > 30 ||
       body[field].some(
         (item) =>
           !item ||
-          keys.some(
+          fieldsFor(item).some(
             (key) => typeof item[key] !== "string" || item[key].length > 5000,
           ),
       )
     )
-      errors[field] = "Enter a valid list of " + keys.join(", ") + " objects.";
+      errors[field] =
+        "Enter a valid list of " +
+        keys.join(", ") +
+        " objects." +
+        (optional.length
+          ? " Optional file and icon must be text up to 5,000 characters."
+          : "");
     else
       data[field] = body[field].map((item) =>
-        Object.fromEntries(keys.map((key) => [key, item[key].trim()])),
+        Object.fromEntries(
+          fieldsFor(item).map((key) => [key, item[key].trim()]),
+        ),
       );
   }
   for (const field of ["certifications", "leadership"]) {
