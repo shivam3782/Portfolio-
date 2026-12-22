@@ -118,7 +118,6 @@
 .hero {
   padding-top: 34px;
   position: relative;
-  overflow-x: clip;
 }
 .hero-topline {
   display: flex;
@@ -174,6 +173,9 @@
 }
 .hero h1 > span {
   color: var(--accent);
+  text-shadow:
+    0 4px var(--glow),
+    0 7px var(--surface-3);
 }
 .pixel-dot {
   font-family: var(--mono);
@@ -281,6 +283,22 @@ a:hover {
   min-width: 0;
   position: relative;
   aspect-ratio: 1;
+  isolation: isolate;
+}
+.scene-horizon {
+  position: absolute;
+  inset: -5% 0 0 max(-25%, calc(500px - 100% - 48px));
+  z-index: -1;
+  pointer-events: none;
+  background: url("./assets/horizon.svg") center / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, black 19% 91%, transparent);
+}
+:root[data-theme="light"] .scene-horizon {
+  opacity: 0.65;
+}
+.hero-copy {
+  position: relative;
+  z-index: 1;
 }
 .static-scene {
   display: block;
@@ -543,13 +561,6 @@ a:hover {
   display: block;
   font-size: 13px;
   margin-top: 6px;
-  color: var(--muted);
-}
-.scene-coordinate {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  font-size: 11px;
   color: var(--muted);
 }
 [data-effects="off"] .monitor-screen::after {
@@ -1529,6 +1540,9 @@ textarea {
   }
 }
 @media (max-width: 1199px) {
+  .scene-horizon {
+    inset-inline-start: -4%;
+  }
   .nav-links {
     gap: 15px;
   }
@@ -1544,9 +1558,6 @@ textarea {
   }
   .hero-role {
     font-size: 18px;
-  }
-  .scene-coordinate {
-    display: none;
   }
   .about-layout {
     gap: 40px;
@@ -1672,12 +1683,12 @@ textarea {
     gap: 7px;
   }
   .hero {
-    padding-top: 27px;
+    padding-top: 20px;
   }
   .hero-topline {
     flex-wrap: wrap;
-    gap: 16px;
-    margin-bottom: 32px;
+    gap: 8px 16px;
+    margin-bottom: 18px;
   }
   .hero-topline .eyebrow {
     font-size: 11px;
@@ -1687,22 +1698,29 @@ textarea {
   }
   .hero-grid {
     grid-template-columns: 1fr;
+    gap: 6px;
   }
   .hero h1 {
-    font-size: clamp(65px, 14vw, 96px);
+    font-size: clamp(54px, 15.5vw, 80px);
   }
   .hero-intro {
-    font-size: 18px;
+    font-size: 16px;
+    margin-bottom: 5px;
   }
   .hero-role {
-    font-size: 19px;
-    margin-top: 25px;
+    font-size: 18px;
+    margin: 16px 0 6px;
   }
   .hero-statement {
     max-width: 500px;
+    line-height: 1.55;
   }
   .hero .actions {
     gap: 10px;
+    margin-top: 16px;
+  }
+  .hero .social-links {
+    margin-top: 6px;
   }
   .hero .button {
     padding: 13px 16px;
@@ -1710,8 +1728,12 @@ textarea {
   }
   .scene-shell {
     width: 100%;
-    max-width: 220px;
-    margin: 10px auto 20px;
+    max-width: min(84%, 33svh, 330px);
+    min-width: min(220px, 84%);
+    margin: 5px auto 8px;
+  }
+  .scene-horizon {
+    inset: -3% -9% 0;
   }
   .scene-machine {
     transform: rotateY(-12deg) rotateX(7deg) rotateZ(-5deg);
@@ -1720,10 +1742,10 @@ textarea {
     padding: 6px 8px;
   }
   .scene-tag .mono {
-    font-size: 8px;
+    font-size: 10px;
   }
   .scene-tag > span:last-child {
-    font-size: 10px;
+    font-size: 11px;
     margin-top: 3px;
   }
   .screen-title {
@@ -1984,5 +2006,35 @@ textarea {
   .project-card:hover,
   .button:hover {
     transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-effects="off"]) .hero h1 {
+    animation: title-boot 420ms steps(4, end);
+  }
+  @supports (animation-timeline: view()) {
+    :root:not([data-effects="off"]) .section-heading {
+      animation: level-entry linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 95%;
+    }
+  }
+}
+@keyframes title-boot {
+  from {
+    text-shadow:
+      -4px 0 var(--accent-2),
+      4px 0 var(--accent);
+  }
+  to {
+    text-shadow: 0 0 transparent;
+  }
+}
+@keyframes level-entry {
+  from {
+    transform: translateY(12px);
+  }
+  to {
+    transform: translateY(0);
   }
 }

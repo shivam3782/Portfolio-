@@ -47,4 +47,10 @@ Contact: validated, rate-limited Express endpoint stores messages in MongoDB as 
 
 ## Evidence
 
+### Follow-up review, 23 December
+
+- Keep the retro workstation and CMS content. Bring the computer into the first phone viewport, carry the pixel landscape beyond the monitor and give the title and level headings short entrance effects. Keep the text readable without motion or JavaScript.
+- Verify the entire badge at rest and on hover, both themes, reduced motion, the static homepage and API failure. Keep the profile and static rendering fixes together for local regression testing.
+- Release the backend first. Verify the production profile and test the hosted preview against live data before updating main. Leave environment variables and DNS unchanged.
+
 Baseline/final reports and screenshot inventory are recorded in docs/VERIFICATION.md. Automated reports remain ignored to avoid committing large machine-specific artifacts.

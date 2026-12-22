@@ -72,6 +72,7 @@ test("the scene badge stays fully visible when the desktop artwork changes on ho
   ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   expect(Math.min(...(await badgeInsets()))).toBeGreaterThanOrEqual(0);
+  await expect(artwork).toBeInViewport({ ratio: 0.99 });
   await expect(page.locator(".retro-scene:visible")).toHaveCount(0);
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(artwork).toHaveJSProperty("naturalWidth", 1000);
