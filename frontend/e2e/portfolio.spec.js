@@ -27,113 +27,50 @@ test("home, fixed project order, anchor navigation and console-free rendering", 
       errors.push(message.text());
   });
   await page.goto("/");
-  await expect(page.locator(".project-card h3")).toHaveText(
+  await expect(page.locator(".piece h3")).toHaveText(
     projects.map((p) => p.name),
   );
-  for (const [id, label] of [
-    ["about", "About"],
-    ["projects", "Projects"],
-    ["skills", "Skills"],
-    ["education", "Education"],
-    ["mentoring", "Leadership"],
-    ["contact", "Contact"],
-  ]) {
-    await page
-      .getByRole("navigation", { name: "Main navigation" })
-      .getByRole("link", { name: label, exact: true })
-      .click();
-    await expect(page).toHaveURL(new RegExp("#" + id + "$"));
-    await expect(page.locator("#" + id)).toBeFocused();
-  }
+
+  await expect(page.locator(".cover img")).toBeVisible();
+  await page.getByRole("link", { name: "Explore work" }).click();
+  await expect(page).toHaveURL(/#projects$/);
+  await expect(page.locator(".collection")).toBeInViewport();
+  await page.getByRole("link", { name: "About", exact: true }).click();
+  await expect(page).toHaveURL(/#about$/);
+  await page.getByText("Education", { exact: true }).press("Enter");
+  await expect(page.locator("#education")).toHaveAttribute("open", "");
+  await page.getByRole("link", { name: "Get in touch" }).click();
+  await expect(page).toHaveURL(/#contact$/);
   expect(errors).toEqual([]);
 });
-test("the scene badge stays fully visible when the desktop artwork changes on hover", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  const artwork = page.locator(".static-scene:visible").first();
-  const badge = page.locator(".scene-tag:visible").first();
-  const badgeInsets = () =>
-    badge.evaluate((element) => {
-      const badgeBox = element.getBoundingClientRect();
-      const sceneBox = element.closest(".scene-shell").getBoundingClientRect();
-      return [
-        badgeBox.left - sceneBox.left,
-        badgeBox.top - sceneBox.top,
-        sceneBox.right - badgeBox.right,
-        sceneBox.bottom - badgeBox.bottom,
-      ].map(Math.round);
-    });
-  await expect(artwork).toBeVisible();
-  await expect(artwork).toHaveJSProperty("naturalWidth", 500);
-  await expect(
-    badge.getByText("Developer Mode", { exact: true }),
-  ).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
-  expect(Math.min(...(await badgeInsets()))).toBeGreaterThanOrEqual(0);
-  await expect(artwork).toBeInViewport({ ratio: 0.99 });
-  await expect(page.locator(".retro-scene:visible")).toHaveCount(0);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(artwork).toHaveJSProperty("naturalWidth", 1000);
-  const restingInsets = await badgeInsets();
-  expect(Math.min(...restingInsets)).toBeGreaterThanOrEqual(0);
-  await page.locator(".scene-shell:visible").hover();
-  await expect(page.locator(".retro-scene:visible")).toBeVisible();
-  expect(await badgeInsets()).toEqual(restingInsets);
-});
-for (const project of projects)
-  test("project route: " + project.name, async ({ page }) => {
-    await page.goto("/projects/" + slug(project));
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      project.name,
+for (const [index, project] of projects.entries()) {
+  test("Read " + project.name + " and open next project", async ({ page }) => {
+    await page.goto("/");
+    await page
+      .locator(".piece")
+      .nth(index)
+      .getByRole("link", { name: project.name, exact: true })
+      .click();
+    await expect(page).toHaveURL(
+      new RegExp("/projects/" + slug(project) + "$"),
     );
+    await expect(page.locator("h1")).toHaveText(project.name);
     await expect(
-      page.getByRole("heading", { name: "Architecture" }),
+      page.getByRole("heading", { name: "Built with" }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Open live demo" }),
-    ).toHaveCount(0);
-    await page.getByRole("link", { name: "All projects" }).click();
+    await page.getByRole("link", { name: /Next project/ }).click();
+    await expect(page.locator("h1")).toHaveText(
+      projects[(index + 1) % projects.length].name,
+    );
+    await page.getByRole("link", { name: "All work" }).click();
     await expect(page).toHaveURL(/#projects$/);
   });
-test("theme respects system and persists across reloads", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Switch to light theme" }).click();
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-});
-test("keyboard menu searches, traps focus, closes and navigates", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: /Open command palette/ }).focus();
-  await page.keyboard.press("Control+k");
-  const dialog = page.getByRole("dialog", { name: "Game menu" });
-  await expect(dialog).toBeVisible();
-  await page.getByLabel("Search commands").fill("Krushi");
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/projects\/krushipal$/);
-  await expect(dialog).toHaveCount(0);
-  await page.getByRole("button", { name: /Open command palette/ }).click();
-  for (let i = 0; i < 22; i++) {
-    await page.keyboard.press("Tab");
-    expect(
-      await page.evaluate(() => !!document.activeElement.closest("dialog")),
-    ).toBe(true);
-  }
-  await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: /Open command palette/ }),
-  ).toBeFocused();
-});
+}
 test("contact validation, delivery failure and success with preserved draft", async ({
   page,
 }) => {
   await page.goto("/#contact");
-  const send = page.getByRole("button", { name: "Press start. Say hello." });
+  const send = page.getByRole("button", { name: "Send message" });
   await send.click();
   await expect(page.getByLabel("Your name")).toHaveAttribute(
     "aria-invalid",
@@ -151,7 +88,9 @@ test("contact validation, delivery failure and success with preserved draft", as
     }),
   );
   await send.click();
-  await expect(page.getByRole("alert")).toContainText("Delivery unavailable");
+  await expect(page.locator("#contact [role=status]")).toContainText(
+    "Delivery unavailable",
+  );
   await expect(page.getByLabel("Your name")).toHaveValue("QA sender");
   await page.route("**/api/contact", (route) =>
     route.fulfill({
@@ -171,7 +110,7 @@ test("resume points to an actual PDF and external links are safe", async ({
 }) => {
   await page.goto("/");
   const url = await page
-    .getByRole("link", { name: "Download resume", exact: true })
+    .getByRole("link", { name: "Résumé", exact: true })
     .getAttribute("href");
   const response = await request.get(url);
   expect(response.ok()).toBeTruthy();
@@ -187,15 +126,15 @@ test("404 and mobile navigation work", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/missing-level");
   await expect(
-    page.getByRole("heading", { name: "Page not found." }),
+    page.getByRole("heading", { name: "Page not found" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Return to title screen" }).click();
+  await page.getByRole("link", { name: "Return home" }).click();
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page
     .getByRole("navigation", { name: "Mobile navigation" })
-    .getByRole("link", { name: "Leadership" })
+    .getByRole("link", { name: "About" })
     .click();
-  await expect(page).toHaveURL(/#mentoring$/);
+  await expect(page).toHaveURL(/#about$/);
   await expect(page.getByRole("dialog")).not.toBeVisible();
   expect(
     await page.evaluate(
@@ -212,12 +151,14 @@ test("API down, slow response, reduced motion and no WebGL retain content", asyn
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await page.goto("/");
-  await expect(page.locator(".project-card")).toHaveCount(5);
+  await expect(page.locator(".piece")).toHaveCount(5);
   await expect(
     page.getByText("Showing saved portfolio content."),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Retro effects: on" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-effects", "off");
+
+  await page.unroute("**/api/**");
+  await page.getByRole("button", { name: "Retry live update" }).click();
+  await expect(page.locator(".saved")).toHaveCount(0);
 });
 test("screenshots gallery opens and closes with keyboard", async ({ page }) => {
   await page.route("**/api/projects", (route) =>
@@ -242,7 +183,7 @@ test("screenshots gallery opens and closes with keyboard", async ({ page }) => {
   );
   await page.goto("/projects/" + slug(projects[0]));
   await page
-    .getByRole("button", { name: "Enlarge: Isolated screenshot fixture" })
+    .getByRole("button", { name: "Enlarge Isolated screenshot fixture" })
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -317,10 +258,10 @@ test("static routes contain distinct metadata and content without JavaScript", a
   const page = await context.newPage();
   try {
     await page.goto("/");
-    await expect(page.locator("#hero-title")).toBeVisible();
+    await expect(page.locator("#name")).toBeVisible();
     await expect(page.locator(".route-loading")).toHaveCount(0);
-    await expect(page.locator(".project-card")).toHaveCount(projects.length);
-    await expect(page.locator(".project-card").first()).toBeVisible();
+    await expect(page.locator(".piece")).toHaveCount(projects.length);
+    await expect(page.locator(".piece").first()).toBeVisible();
     for (const project of projects) {
       await page.goto("http://localhost:5173/projects/" + slug(project));
       await expect(page).toHaveTitle(project.name + " | Shivam Sharma");
@@ -359,15 +300,17 @@ test("slow 3G renders the title and saved projects before API completion", async
   });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Shivam");
-  await expect(page.locator(".project-card")).toHaveCount(5);
+  await expect(page.locator(".piece")).toHaveCount(5);
 });
 for (const theme of ["dark", "light"])
-  for (const route of [
-    "/",
-    ...projects.map((p) => "/projects/" + slug(p)),
-    "/missing-level",
-    "/admin",
-  ])
+  for (const route of theme === "dark"
+    ? ["/admin"]
+    : [
+        "/",
+        ...projects.map((p) => "/projects/" + slug(p)),
+        "/missing-level",
+        "/admin",
+      ])
     test(`axe ${theme} ${route}`, async ({ page, browserName }) => {
       test.skip(
         browserName !== "chromium",

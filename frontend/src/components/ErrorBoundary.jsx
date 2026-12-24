@@ -7,10 +7,10 @@ export default class ErrorBoundary extends Component {
   render() {
     if (this.state.failed)
       return (
-        <main id="main-content" className="container error-page">
-          <p className="eyebrow">SYSTEM PAUSED</p>
+        <main id="main-content" className="folio lost">
+          <p className="eyebrow">Shivam Sharma</p>
           <h1>Something went wrong.</h1>
-          <p>Your next move: reload the page and try again.</p>
+          <p>Please reload the page to try again.</p>
           <button
             className="button primary"
             onClick={() => window.location.reload()}

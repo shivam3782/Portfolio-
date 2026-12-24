@@ -1,179 +1,122 @@
-import { useRef, useState } from "react";
+import { useSyncExternalStore, useState, useRef } from "react";
 import { useContent } from "../../lib/content";
 import { contentRequest } from "../../lib/api";
 import { validateContact } from "../../lib/contact";
-import SectionHeading from "../SectionHeading";
-import SocialLinks from "../SocialLinks";
+import { Arrow } from "../../folio/Marks";
+const fields = [
+  ["name", "Your name", 100],
+  ["email", "Email address", 254],
+  ["message", "What’s on your mind?", 5000],
+];
+// The hostname is fixed for the lifetime of a document and unknown at prerender.
+const subscribe = () => () => {};
+const isReadOnlyPreview = () =>
+  !import.meta.env.VITE_API_URL &&
+  window.location.hostname.endsWith(".vercel.app");
 export default function Contact() {
   const { profile } = useContent();
-  const [values, setValues] = useState({
-    name: "",
-    email: "",
-    message: "",
-    website: "",
-  });
-  const [errors, setErrors] = useState({}),
-    [state, setState] = useState("idle"),
-    [note, setNote] = useState(""),
-    [copy, setCopy] = useState("");
-  const ref = useRef(null);
-  const submit = async (event) => {
+  const [errors, setErrors] = useState({});
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const readOnly = useSyncExternalStore(
+    subscribe,
+    isReadOnlyPreview,
+    () => false,
+  );
+  const form = useRef(null);
+  async function send(event) {
     event.preventDefault();
-    if (state === "sending") return;
-    const invalid = validateContact(values);
+    if (busy || readOnly) return;
+    setNotice("");
+    const data = Object.fromEntries(
+      [...fields.map(([key]) => key), "website"].map((key) => [
+        key,
+        form.current.elements.namedItem(key).value,
+      ]),
+    );
+    const invalid = validateContact(data);
     setErrors(invalid);
-    setNote("");
     if (Object.keys(invalid).length) {
-      requestAnimationFrame(() =>
-        ref.current?.querySelector("[aria-invalid=true]")?.focus(),
-      );
+      form.current.elements.namedItem(Object.keys(invalid)[0]).focus();
       return;
     }
-    setState("sending");
+    setBusy(true);
     try {
       const result = await contentRequest("/contact", {
         method: "POST",
-        body: JSON.stringify(values),
+        body: JSON.stringify(data),
       });
-      setState("success");
-      setNote(result.message);
-      setValues({ name: "", email: "", message: "", website: "" });
+      setNotice(result.message || "Message delivered.");
+      form.current.reset();
     } catch (error) {
-      setState("error");
       setErrors(error.fields || {});
-      setNote(error.message);
+      setNotice(
+        error.fields
+          ? error.message
+          : "Couldn’t send your message. Try again or use the email link.",
+      );
+    } finally {
+      setBusy(false);
     }
-  };
+  }
   return (
-    <section id="contact" className="section contact-section">
-      <SectionHeading
-        number="06"
-        tag="Start a conversation"
-        title="Good work starts with hello"
-      />
-      <div className="contact-grid">
-        <div className="contact-copy">
-          <span className="contact-pixel" aria-hidden="true">
-            ✉
-          </span>
-          <h3>
-            Have a role, an idea,
-            <br />
-            or a good question?
-          </h3>
-          <p>I’d love to hear about it. Let’s build something useful.</p>
-          <a className="email-link" href={"mailto:" + profile.email}>
-            {profile.email}
-          </a>
-          <button
-            className="copy-email"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(profile.email);
-                setCopy("Email copied.");
-              } catch {
-                setCopy("Select the email address above to copy it.");
-              }
-            }}
-          >
-            Copy email
-          </button>
-          <span className="copy-status" role="status">
-            {copy}
-          </span>
-          <SocialLinks />
-          <p className="privacy-note">
-            Your message goes to my private inbox. Your details are only used to
-            reply.
-          </p>
-        </div>
-        <form ref={ref} onSubmit={submit} noValidate className="contact-form">
-          <div className="form-window-bar mono">
-            <span>NEW MESSAGE</span>
-            <span aria-hidden="true">_ □ ×</span>
-          </div>
-          <div className="form-fields">
-            {[
-              ["name", "Your name", "text", "Alex Morgan"],
-              ["email", "Email address", "email", "you@example.com"],
-              [
-                "message",
-                "What’s on your mind?",
-                "textarea",
-                "Tell me a little about it…",
-              ],
-            ].map(([name, label, type, placeholder]) => {
-              const Tag = type === "textarea" ? "textarea" : "input";
-              return (
-                <div className="field" key={name}>
-                  <label htmlFor={"contact-" + name}>{label}</label>
-                  <Tag
-                    id={"contact-" + name}
-                    name={name}
-                    type={type === "textarea" ? undefined : type}
-                    autoComplete={name === "message" ? undefined : name}
-                    rows={type === "textarea" ? 5 : undefined}
-                    maxLength={
-                      name === "message" ? 5000 : name === "name" ? 100 : 254
-                    }
-                    value={values[name]}
-                    placeholder={placeholder}
-                    required
-                    aria-invalid={!!errors[name]}
-                    aria-describedby={
-                      errors[name] ? name + "-contact-error" : undefined
-                    }
-                    onChange={(event) => {
-                      setValues((current) => ({
-                        ...current,
-                        [name]: event.target.value,
-                      }));
-                      setErrors((current) => ({
-                        ...current,
-                        [name]: undefined,
-                      }));
-                    }}
-                  />
-                  {errors[name] && (
-                    <p className="field-error" id={name + "-contact-error"}>
-                      {errors[name]}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-            <div className="honeypot" aria-hidden="true">
-              <label htmlFor="contact-website">Website</label>
-              <input
-                id="contact-website"
-                name="website"
-                tabIndex={-1}
-                autoComplete="off"
-                value={values.website}
-                onChange={(event) =>
-                  setValues((current) => ({
-                    ...current,
-                    website: event.target.value,
-                  }))
-                }
-              />
-            </div>
-            <button
-              type="submit"
-              className="button primary"
-              disabled={state === "sending"}
-            >
-              {state === "sending" ? "Sending…" : "Press start. Say hello."}
-            </button>
-            <div
-              className={"form-result " + state}
-              role={state === "error" ? "alert" : "status"}
-            >
-              {note}
-            </div>
-          </div>
-        </form>
+    <section id="contact" className="folio-section correspondence">
+      <div>
+        <h2>
+          Let’s <em>talk.</em>
+        </h2>
+        <a href={"mailto:" + profile.email}>
+          {profile.email}
+          <Arrow />
+        </a>
       </div>
+      <form ref={form} noValidate onSubmit={send}>
+        {fields.map(([key, title, maxLength]) => {
+          const Element = key === "message" ? "textarea" : "input";
+          return (
+            <div key={key}>
+              <label htmlFor={"write-" + key}>{title}</label>
+              <Element
+                type={
+                  key === "message"
+                    ? undefined
+                    : key === "email"
+                      ? "email"
+                      : "text"
+                }
+                id={"write-" + key}
+                name={key}
+                readOnly={busy || readOnly}
+                autoComplete={key === "message" ? "off" : key}
+                required
+                maxLength={maxLength}
+                rows={key === "message" ? 3 : undefined}
+                aria-invalid={Boolean(errors[key])}
+                aria-describedby={errors[key] ? "hint-" + key : undefined}
+                onChange={() => {
+                  setErrors((prev) => ({ ...prev, [key]: undefined }));
+                  setNotice("");
+                }}
+              />
+              {errors[key] && (
+                <span id={"hint-" + key} role="alert">
+                  {errors[key]}
+                </span>
+              )}
+            </div>
+          );
+        })}
+        <input hidden tabIndex={-1} name="website" autoComplete="off" />
+        <button className="ink-link" disabled={busy || readOnly} type="submit">
+          {busy ? "Sending…" : "Send message"}
+          <Arrow />
+        </button>
+        <p role="status">
+          {readOnly
+            ? "This preview is read-only. Use the email link to get in touch."
+            : notice}
+        </p>
+      </form>
     </section>
   );
 }

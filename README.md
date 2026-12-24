@@ -1,6 +1,6 @@
 # Shivam Sharma portfolio
 
-Retro 3D inspired React/Vite portfolio with an Express/MongoDB content API and private admin CMS. The public home, five project pages and 404 are server-rendered at build time and hydrate in the browser. A static scene appears immediately; desktop mouse interaction loads a CSS perspective version with no WebGL dependency.
+A React and Vite portfolio with a landscape cover, an illustrated project gallery and individual case studies. The home page, five project pages and 404 render at build time. The private admin workspace uses the existing Express and MongoDB API.
 
 ## Run locally
 
@@ -8,11 +8,11 @@ Requires Node 22.12+ and MongoDB. From `backend`, copy `.env.example` to `.env`,
 
 ## Build and verify
 
-From `frontend`: `npm run build`, `npm run preview`, `npm run lint`, `npm test`, `npm run test:e2e`, `node scripts/responsive.mjs`, and `node scripts/lighthouse.mjs final`. From `backend`: `npm run lint` and `npm test`. Playwright browser setup: `npx playwright install chromium firefox webkit`. `npm run build` regenerates favicon/OG assets, builds JS/CSS, writes server-rendered home/project/404 HTML, robots and sitemap, then scans output for dev URLs and backend secrets. Production preview uses the exact generated files. Test reports and screenshots are ignored under `frontend/artifacts`, `frontend/test-results`, and `frontend/playwright-report`.
+From `frontend`: `npm run build`, `npm run preview`, `npm run lint`, `npm test`, `npm run test:e2e`, `node scripts/responsive.mjs`, and `node scripts/lighthouse.mjs final`. From `backend`: `npm run lint` and `npm test`. Playwright browser setup: `npx playwright install chromium firefox webkit`. `npm run build` builds JS/CSS, writes server-rendered home/project/404 HTML, robots and sitemap, then scans output for dev URLs and backend secrets. The preview serves the generated files. Run `npm run artwork` separately to regenerate the project covers, sharing image and icons. Test reports and screenshots are ignored under `frontend/artifacts`, `frontend/test-results`, and `frontend/playwright-report`.
 
 ## Edit content
 
-Visit `/admin`, enter the private server key, and use **Profile & content**, **Projects**, and **Contact inbox**. The key stays in memory. Project case-study fields and screenshots are additive; old records work unchanged. Enter screenshots as `https://example.com/shot.webp | Descriptive alt text`, one per line. Missing image/demo links are hidden or show a labeled placeholder. The existing five-project order is preserved. Profile fields include tagline, availability, role, socials, resume URL, OG URL, stats, skills, education, leadership and certifications. Structured lists use JSON in the admin; keep their field names. Blank optional fields hide links; unverified case-study notes show a neutral coming-soon state publicly.
+Visit `/admin`, enter the private server key, and use **Profile & content**, **Projects**, and **Contact inbox**. The key stays in memory. Project case-study fields and screenshots are additive; old records work unchanged. Enter screenshots as `https://example.com/shot.webp | Descriptive alt text`, one per line. Projects without an image use an illustrated cover. Missing demo links stay hidden. The existing five-project order is preserved. Profile fields include tagline, availability, role, socials, resume URL, OG URL, stats, skills, education, leadership and certifications. Structured lists use JSON in the admin; keep their field names. The public pages omit blank links and unfinished case-study notes.
 
 Replace `frontend/public/Shivam_Sharma_Resume.pdf` to keep the current stable URL, or set `resumeUrl` in Profile & content to a stable HTTPS PDF. The live client reads CMS changes immediately. Rebuild with `SNAPSHOT_API_URL` set to the backend origin to update the static HTML and share previews from CMS data. If that origin fails during a build, the build stops rather than silently publishing old metadata. Without it, the bundled verified snapshot is used. Update `frontend/src/data/projects.snapshot.json` when the real portfolio changes.
 

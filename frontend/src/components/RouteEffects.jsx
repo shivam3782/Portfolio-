@@ -8,9 +8,10 @@ export default function RouteEffects() {
     const frame = requestAnimationFrame(() => {
       if (document.querySelector("dialog[open]")) return;
       const target = location.hash
-        ? document.getElementById(decodeURIComponent(location.hash.slice(1)))
+        ? document.getElementById(location.hash.slice(1))
         : document.getElementById("main-content");
       if (target) {
+        if (target.matches("details")) target.open = true;
         target.tabIndex = -1;
         target.focus({ preventScroll: true });
         if (location.hash)

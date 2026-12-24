@@ -1,123 +1,100 @@
-import { useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { sections } from "../data/content";
-import useScrollSpy from "../hooks/useScrollSpy";
-import ResumeLink from "./ui/ResumeLink";
-import Icon from "./Icon";
-import { trapFocus } from "../lib/focus";
-export default function Navbar({
-  onCommand,
-  theme,
-  onTheme,
-  onMenu = () => {},
-}) {
-  const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
-  const active = useScrollSpy(pathname);
-  const dialog = useRef(null),
-    trigger = useRef(null);
-  const close = () => {
-    setOpen(false);
-    onMenu(false);
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { useContent, assetUrl } from "../lib/content";
+import { Mark, Arrow } from "../folio/Marks";
+import { contentRequest } from "../lib/api";
+const timeFormat = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Kolkata",
+});
+function LocalTime() {
+  const [time, setTime] = useState("");
+  useEffect(() => {
+    const update = () => setTime(timeFormat.format(new Date()));
+    update();
+    const timer = setInterval(update, 15000);
+    return () => clearInterval(timer);
+  }, []);
+  return <time title="Local time in Mumbai">{time}</time>;
+}
+export default function Navbar({ onMenu }) {
+  const { profile } = useContent();
+  const resume = assetUrl(profile.resumeUrl);
+  const dialog = useRef(null);
+  function close() {
     dialog.current.close();
-    trigger.current?.focus();
-  };
-  return (
+    onMenu?.(false);
+  }
+  const links = (
     <>
-      <header className="site-header">
-        <nav className="nav-shell" aria-label="Main navigation">
-          <Link
-            className="wordmark"
-            to="/#home"
-            aria-label="s/ Shivam. — Shivam Sharma home"
-          >
-            <span className="wordmark-symbol" aria-hidden="true">
-              s/
-            </span>{" "}
-            Shivam<span className="accent">.</span>
-          </Link>
-          <div className="nav-links">
-            {sections.map(([id, label]) => (
-              <Link
-                key={id}
-                to={"/#" + id}
-                aria-current={active === id ? "location" : undefined}
-              >
-                {label}
-              </Link>
-            ))}
-          </div>
-          <div className="nav-tools">
-            <ResumeLink className="nav-cv">Resume</ResumeLink>
-            <button
-              className="theme-toggle"
-              onClick={onTheme}
-              aria-label={
-                "Switch to " + (theme === "dark" ? "light" : "dark") + " theme"
-              }
-            >
-              <Icon name={theme === "dark" ? "sun" : "moon"} />
-            </button>
-            <button
-              className="command-trigger"
-              onClick={(event) => {
-                event.currentTarget.focus();
-                onCommand();
-              }}
-              aria-label="Open command palette, Ctrl K"
-            >
-              <span aria-hidden="true">⌘</span>
-              <kbd>Ctrl K</kbd>
-            </button>
-            <button
-              className="menu-toggle"
-              ref={trigger}
-              aria-expanded={open}
-              aria-controls="mobile-menu"
-              onClick={() => {
-                setOpen(true);
-                onMenu(true);
-                dialog.current.showModal();
-              }}
-            >
-              Menu
-            </button>
-          </div>
-        </nav>
-      </header>
+      <Link to="/#projects" onClick={close}>
+        Work
+      </Link>
+      <Link to="/#about" onClick={close}>
+        About
+      </Link>
+      {resume && (
+        <a
+          href={resume}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => {
+            close();
+            if (import.meta.env.VITE_ANALYTICS_ENABLED === "true")
+              contentRequest("/events/resume", {
+                method: "POST",
+                keepalive: true,
+              }).catch(() => {});
+          }}
+        >
+          Résumé <Arrow />
+        </a>
+      )}
+    </>
+  );
+  return (
+    <header className="mast">
+      <Link className="signature" to="/">
+        <Mark />
+        <span className="visually-hidden">{profile.name} home</span>
+        <span>
+          {profile.location}
+          {/mumbai/i.test(profile.location) && <LocalTime />}
+        </span>
+      </Link>
+      <nav aria-label="Main navigation">{links}</nav>
+      <Link className="ink-link" to="/#contact">
+        Get in touch <Arrow />
+      </Link>
+      <button
+        className="menu-toggle"
+        type="button"
+        aria-label="Menu"
+        aria-haspopup="dialog"
+        onClick={() => {
+          dialog.current.showModal();
+          onMenu?.(true);
+        }}
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26">
+          <path d="M2 8h20M2 16h20" stroke="currentColor" strokeWidth="1.6" />
+        </svg>
+      </button>
       <dialog
         ref={dialog}
         id="mobile-menu"
-        onKeyDown={trapFocus}
-        className="mobile-menu"
-        aria-label="Navigation menu"
-        onCancel={(event) => {
-          event.preventDefault();
-          close();
-        }}
+        aria-label="Site navigation"
+        onCancel={() => onMenu?.(false)}
       >
-        <div className="window-bar">
-          <span className="mono">GAME MENU</span>
-          <button onClick={close}>Close ×</button>
-        </div>
+        <button onClick={close}>Close ×</button>
         <nav aria-label="Mobile navigation">
-          {sections.map(([id, label]) => (
-            <Link key={id} to={"/#" + id} onClick={close}>
-              {label}
-            </Link>
-          ))}
+          {links}
+          <Link to="/#contact" onClick={close}>
+            Get in touch
+          </Link>
         </nav>
-        <ResumeLink onClick={close} />
-        <button
-          className="button secondary"
-          onClick={() => {
-            close();
-            onCommand();
-          }}
-        >
-          Command palette
-        </button>
       </dialog>
-    </>
+    </header>
   );
 }

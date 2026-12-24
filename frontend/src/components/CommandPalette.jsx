@@ -68,7 +68,11 @@ export default function CommandPalette({ open, onClose, onTheme }) {
     }
   };
   return (
-    <Modal title="Game menu" onClose={onClose} className="command-dialog">
+    <Modal
+      title="Workspace commands"
+      onClose={onClose}
+      className="command-dialog"
+    >
       <div ref={ref} onKeyDown={keys}>
         <label className="sr-only" htmlFor="command-search">
           Search commands

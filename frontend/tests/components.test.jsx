@@ -6,7 +6,6 @@ import CommandPalette from "../src/components/CommandPalette";
 import ProjectCard from "../src/components/ProjectCard";
 import ProjectDetail from "../src/pages/ProjectDetail";
 import Contact from "../src/components/sections/Contact";
-import ResumeLink from "../src/components/ui/ResumeLink";
 import NotFound from "../src/pages/NotFound";
 import ErrorBoundary from "../src/components/ErrorBoundary";
 import useTheme from "../src/hooks/useTheme";
@@ -14,19 +13,12 @@ import { defaultContent, ContentContext } from "../src/lib/content";
 import { validateContact } from "../src/lib/contact";
 const wrap = (children) => render(<MemoryRouter>{children}</MemoryRouter>);
 describe("public components", () => {
-  it("keeps the six navigation labels in order and opens mobile navigation", () => {
-    wrap(<Navbar theme="dark" onTheme={() => {}} onCommand={() => {}} />);
+  it("presents work, about and résumé in the new masthead", () => {
+    wrap(<Navbar />);
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
     expect(
-      [...nav.querySelectorAll(".nav-links a")].map((a) => a.textContent),
-    ).toEqual([
-      "About",
-      "Projects",
-      "Skills",
-      "Education",
-      "Leadership",
-      "Contact",
-    ]);
+      [...nav.querySelectorAll("a")].map((a) => a.hash || a.pathname),
+    ).toEqual(["#projects", "#about", "/Shivam_Sharma_Resume.pdf"]);
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     expect(screen.getByRole("dialog")).toHaveAttribute("open");
   });
@@ -43,11 +35,15 @@ describe("public components", () => {
   });
   it("renders a real project and hides missing destinations", () => {
     wrap(<ProjectCard project={defaultContent.projects[4]} index={4} />);
-    expect(screen.getByText("Screenshot coming soon")).toBeInTheDocument();
+    expect(screen.getByRole("presentation")).toHaveAttribute(
+      "src",
+      "/folio/print-4.webp",
+    );
     expect(screen.queryByText("Live demo")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /Case study\s*: ARNav/ }),
-    ).toHaveAttribute("href", "/projects/arnav");
+    expect(screen.getByRole("link", { name: "ARNav" })).toHaveAttribute(
+      "href",
+      "/projects/arnav",
+    );
   });
   it("renders detail sections without exposing CMS TODO text", () => {
     render(
@@ -61,16 +57,14 @@ describe("public components", () => {
       "ARNav",
     );
     expect(
-      screen.getByRole("heading", { name: "My role" }),
+      screen.getByRole("heading", { name: "Built with" }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/TODO:/)).not.toBeInTheDocument();
   });
   it("validates contact input and prevents invalid requests", () => {
     const fetch = vi.spyOn(globalThis, "fetch");
     wrap(<Contact />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Press start. Say hello." }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
     expect(screen.getByLabelText("Your name")).toHaveAttribute(
       "aria-invalid",
       "true",
@@ -100,14 +94,10 @@ describe("public components", () => {
     fireEvent.change(screen.getByLabelText("What’s on your mind?"), {
       target: { value: "An isolated test message." },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Press start. Say hello." }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
     await screen.findByText("Delivery unavailable");
     expect(screen.getByLabelText("Your name")).toHaveValue("Test sender");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Press start. Say hello." }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
     await screen.findByText("Delivered");
     expect(screen.getByLabelText("Your name")).toHaveValue("");
   });
@@ -124,8 +114,15 @@ describe("public components", () => {
     );
   });
   it("uses the CMS resume path and hides an unsafe path", () => {
-    const { rerender } = render(<ResumeLink />);
-    expect(screen.getByRole("link")).toHaveAttribute("download");
+    const { rerender } = render(
+      <MemoryRouter>
+        <Navbar />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: /Résumé/ })).toHaveAttribute(
+      "href",
+      defaultContent.profile.resumeUrl,
+    );
     rerender(
       <ContentContext.Provider
         value={{
@@ -136,16 +133,21 @@ describe("public components", () => {
           },
         }}
       >
-        <ResumeLink />
+        <MemoryRouter>
+          <Navbar />
+        </MemoryRouter>
       </ContentContext.Provider>,
     );
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Résumé/ }),
+    ).not.toBeInTheDocument();
   });
   it("offers recovery on a missing route", () => {
     wrap(<NotFound />);
-    expect(
-      screen.getByRole("link", { name: "Return to title screen" }),
-    ).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "Return home" })).toHaveAttribute(
+      "href",
+      "/",
+    );
   });
   it("contains a render failure with a useful recovery page", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});

@@ -210,7 +210,7 @@ test("existing Express routes enforce authentication and complete isolated CRUD"
   }
 });
 
-test("project presentation preserves API content, hides unavailable links and labels screenshot placeholders", async () => {
+test("project presentation preserves API content, hides unavailable links and uses custom project prints", async () => {
   const { default: ProjectCard } = await vite.ssrLoadModule(
     "/src/components/ProjectCard.jsx",
   );
@@ -237,7 +237,7 @@ test("project presentation preserves API content, hides unavailable links and la
   );
   for (const value of [
     "ARNav",
-    "Screenshot coming soon",
+    "/folio/print-4.webp",
     "Flutter",
     "Firebase",
     "A documented navigation project",
@@ -504,7 +504,7 @@ test("server validation rejects malformed URLs and restricts writes to supported
   assert.equal(valid.data.$set, undefined);
 });
 
-test("Leadership is available to desktop/mobile navigation and the command palette", async () => {
+test("About is available in both layouts and the admin palette links to leadership", async () => {
   const { sections } = await vite.ssrLoadModule("/src/data/content.js");
   assert.deepEqual(
     sections.map((p) => p[1]),
@@ -528,7 +528,7 @@ test("Leadership is available to desktop/mobile navigation and the command palet
       }),
     ),
   );
-  assert.equal((nav.match(/href="\/#mentoring"/g) || []).length, 2);
+  assert.equal((nav.match(/href="\/#about"/g) || []).length, 2);
   const palette = renderToStaticMarkup(
     createElement(
       MemoryRouter,

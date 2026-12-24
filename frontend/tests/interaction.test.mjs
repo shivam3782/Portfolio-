@@ -454,7 +454,7 @@ test("palette search and Enter navigate to Leadership in the isolated router", a
   assert.equal(document.querySelector("dialog"), null);
 });
 
-test("mobile-menu Leadership action closes the dialog and navigates to the correct anchor", async () => {
+test("mobile-menu About action closes the dialog and navigates to the correct anchor", async () => {
   const menuStates = [];
   await mount(null, {
     path: "/",
@@ -472,9 +472,9 @@ test("mobile-menu Leadership action closes the dialog and navigates to the corre
   });
   await click(document.querySelector(".menu-toggle"));
   assert.equal(document.querySelector("#mobile-menu").open, true);
-  await click(document.querySelector('#mobile-menu a[href="/#mentoring"]'));
+  await click(document.querySelector('#mobile-menu a[href="/#about"]'));
   assert.equal(document.querySelector("#mobile-menu").open, false);
-  assert.equal(router.state.location.hash, "#mentoring");
+  assert.equal(router.state.location.hash, "#about");
   assert.deepEqual(menuStates, [true, false]);
 });
 

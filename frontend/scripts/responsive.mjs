@@ -1,6 +1,6 @@
 import { chromium } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
-await mkdir("artifacts/responsive", { recursive: true });
+await mkdir("artifacts/landscape", { recursive: true });
 const browser = await chromium.launch();
 const results = [];
 try {
@@ -12,10 +12,10 @@ try {
         reducedMotion: "reduce",
       });
       await page.goto("http://localhost:5173");
-      await page.waitForSelector(".static-scene");
+      await page.waitForSelector(".cover picture img");
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({
-        path: `artifacts/responsive/${theme}-${width}.png`,
+        path: `artifacts/landscape/${theme}-${width}.png`,
         fullPage: true,
       });
       const overflow = await page.evaluate(() => ({
@@ -38,7 +38,7 @@ try {
       await page.close();
     }
   await writeFile(
-    "artifacts/responsive/results.json",
+    "artifacts/landscape/results.json",
     JSON.stringify(results, null, 2),
   );
   console.log(JSON.stringify(results));

@@ -1,25 +1,19 @@
 import { useContent } from "../lib/content";
 import { safeUrl } from "../lib/api";
-import Icon from "./Icon";
+import { Arrow } from "../folio/Marks";
 export default function SocialLinks() {
   const { profile } = useContent();
   return (
-    <div className="social-links">
+    <div className="outposts">
       {[
-        ["github", "GitHub", safeUrl(profile.githubUrl)],
-        ["linkedin", "LinkedIn", safeUrl(profile.linkedinUrl)],
-        ["mail", "Email", profile.email ? "mailto:" + profile.email : null],
+        ["GitHub", profile.githubUrl],
+        ["LinkedIn", profile.linkedinUrl],
       ].map(
-        ([icon, label, href]) =>
-          href && (
-            <a
-              key={icon}
-              href={href}
-              target={icon === "mail" ? undefined : "_blank"}
-              rel="noopener noreferrer"
-            >
-              <Icon name={icon} size={18} />
+        ([label, url]) =>
+          safeUrl(url) && (
+            <a key={label} href={url} target="_blank" rel="noopener noreferrer">
               {label}
+              <Arrow />
             </a>
           ),
       )}
